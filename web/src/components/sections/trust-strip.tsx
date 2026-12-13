@@ -164,7 +164,9 @@ function convertCmsPillars(cmsPillars: PillarFromCMS[]): Pillar[] {
       text: p.content || '',
       icon: iconMap[p.number] || ShieldCheck,
       hueA: p.hue,
-      hueB: (p.hue + 50) % 360,
+      // Второй цвет градиента — как в исходном дизайне (тёплый акцент),
+      // для новых карточек — сдвиг от основного.
+      hueB: ({ '01': 25, '02': 18, '03': 35 } as Record<string, number>)[p.number] ?? (p.hue + 50) % 360,
     }))
 }
 

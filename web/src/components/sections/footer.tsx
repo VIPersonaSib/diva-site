@@ -13,6 +13,7 @@ import {
   MapPin,
   ShieldCheck,
   ArrowRight,
+  PlayCircle,
 } from '@phosphor-icons/react'
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 import type { FormEvent, ReactNode } from 'react'
@@ -41,7 +42,7 @@ const platformToIcon: Record<string, PhosphorIcon> = {
   vk: ChatCircleDots,
   telegram: TelegramLogo,
   youtube: YoutubeLogo,
-  rutube: TelegramLogo,
+  rutube: PlayCircle,
 }
 
 // Strapi v5: данные приходят напрямую без .attributes

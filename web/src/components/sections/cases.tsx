@@ -61,13 +61,19 @@ function caseStudyToCaseItem(cs: CaseStudy): CaseItem {
   // Абсолютный URL с localhost в next/image ломается: remotePatterns его не покрывает,
   // и optimizer возвращает 400. Префикс window.location.origin — антипаттерн.
   const logo = cs.clientLogoUrl ? getMediaUrl(cs.clientLogoUrl) ?? undefined : undefined;
+  // Поле «Результат» в админке: «цифра | подпись», например «4 млн ₽ | грант защищён».
+  // Без «|» — как раньше: цифра из начала строки, подпись «результат».
+  const [metricPart, labelPart] = (cs.result ?? '').split('|').map(s => s.trim());
+  const hasSplit = (cs.result ?? '').includes('|');
   return {
     initials: getInitials(cs.title),
     name:     cs.title,
     niche:    cs.tags?.[0] || 'Стартап',
     did:      cs.task || cs.solution || 'Решена задача клиента',
-    metric:   cs.result?.match(/^[\d\.\,×\-\s]+[^\s]{0,8}/)?.[0] || '—',
-    metricLabel: 'результат',
+    metric:   hasSplit
+      ? (metricPart || '—')
+      : (cs.result?.match(/^[\d\.\,×\-\s]+[^\s]{0,8}/)?.[0] || '—'),
+    metricLabel: hasSplit ? (labelPart || 'результат') : 'результат',
     logo,
   };
 }
