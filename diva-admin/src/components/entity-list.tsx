@@ -55,6 +55,17 @@ function renderCell(row: Row, col: ColumnConfig) {
       </span>
     );
   }
+  if (col.kind === 'date') {
+    if (!value) return <span className="text-slate-300 dark:text-slate-500">—</span>;
+    const d = new Date(String(value));
+    if (Number.isNaN(d.getTime())) return <span className="text-slate-600 dark:text-slate-400">{String(value)}</span>;
+    // Дата без времени: показываем день по UTC, как он сохранён из поля «дата».
+    return (
+      <span className="text-slate-600 dark:text-slate-400">
+        {new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d)}
+      </span>
+    );
+  }
   if (col.kind === 'number') {
     if (value === null || value === undefined) return <span className="text-slate-300 dark:text-slate-500">—</span>;
     return <span className="text-slate-600 dark:text-slate-400">{Number(value).toLocaleString('ru-RU')}</span>;

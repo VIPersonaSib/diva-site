@@ -95,7 +95,7 @@ export interface ColumnConfig {
   key: string;
   label: string;
   /** badge — отрисовать как «пилюлю», bool — галочку/прочерк */
-  kind?: 'text' | 'badge' | 'bool' | 'number';
+  kind?: 'text' | 'badge' | 'bool' | 'number' | 'date';
 }
 
 export interface EntityConfig {
@@ -457,7 +457,7 @@ export const ENTITIES: Record<string, EntityConfig> = {
     columns: [
       { key: 'title', label: 'Грант' },
       { key: 'grantType', label: 'Тип', kind: 'badge' },
-      { key: 'deadlineDate', label: 'Дедлайн' },
+      { key: 'deadlineDate', label: 'Дедлайн', kind: 'date' },
     ],
     fields: [
       { name: 'title', label: 'Название', type: 'text', required: true, help: 'Например: Сдача отчёта по Студенческому стартапу. Показывается в карточке тарифа ФСИ на главной' },
