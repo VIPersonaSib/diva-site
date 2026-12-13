@@ -14,6 +14,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { ConsultModal } from '@/components/sections/consult-modal'
 import { cn } from '@/lib/utils'
+import { FsiDeadlines } from '@/components/sections/fsi-deadlines'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -239,6 +240,9 @@ function NormalCard({
 // ---------------------------------------------------------------------------
 // FSI hero card — accepts reduced motion as prop
 // ---------------------------------------------------------------------------
+// Стандартное название — показывается с оформлением; другое из админки — текстом.
+const DEFAULT_FSI_TITLE = 'Отчёты по Студенческому стартапу и Старт 1'
+
 function FsiCard({
   service,
   reduced,
@@ -298,12 +302,19 @@ function FsiCard({
             </div>
 
             <h3 className="font-display text-2xl font-extrabold tracking-[-0.03em] text-white sm:text-3xl lg:text-4xl">
-              Отчёты по{' '}
-              <span className="font-serif-accent italic text-brand-soft">
-                Студенческому
-              </span>
-              <br />
-              стартапу и Старт 1
+              {service.title === DEFAULT_FSI_TITLE ? (
+                <>
+                  Отчёты по{' '}
+                  <span className="font-serif-accent italic text-brand-soft">
+                    Студенческому
+                  </span>
+                  <br />
+                  стартапу и Старт 1
+                </>
+              ) : (
+                // Название изменено в админке — показываем как есть.
+                service.title
+              )}
             </h3>
 
             {/* Price */}
@@ -331,6 +342,8 @@ function FsiCard({
                 className="ml-1.5 h-4 w-4 transition-transform group-hover/btn:translate-x-1"
               />
             </Button>
+
+            <FsiDeadlines />
           </div>
 
           {/* RIGHT — scrollable дословный перечень с референса */}
