@@ -237,6 +237,15 @@ export async function getArticles(): Promise<Article[]> {
   }
 }
 
+/** Есть ли хотя бы одна статья — чтобы прятать пункт «Статьи» в меню, пока их нет. */
+export async function hasArticles(): Promise<boolean> {
+  try {
+    return (await fetchApi<Article>('/articles?limit=1')).length > 0;
+  } catch {
+    return false;
+  }
+}
+
 export async function getArticleBySlug(slug: string): Promise<Article | null> {
   try {
     const articles = await fetchApi<Article>(`/articles?slug=${encodeURIComponent(slug)}`);

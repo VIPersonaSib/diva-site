@@ -12,7 +12,7 @@ import {
 import { cn } from '@/lib/utils'
 import { ConsultModal } from '@/components/sections/consult-modal'
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
-import { getNavigationItemsByType, getServices, type NavigationItem, type Service } from '@/lib/cms'
+import { getNavigationItemsByType, getServices, hasArticles, type NavigationItem, type Service } from '@/lib/cms'
 import { useSiteContacts } from '@/lib/use-site-contacts'
 
 // ─── Стиль жидкого чёрного стекла для дропдаунов ─────────────────────────────
@@ -47,6 +47,7 @@ const FALLBACK_NAV: NavLink[] = [
   { label: 'Услуги',       href: '/#services',       sectionId: 'services', hasMega: 'services' },
   { label: 'О нас',        href: '/#trust',           sectionId: 'trust',    hasMega: 'about' },
   { label: 'Блог',         href: '/#content',         sectionId: 'content' },
+  { label: 'Статьи',       href: '/blog',             sectionId: '' },
   { label: 'Объявления',   href: '/announcements',    sectionId: '', prefetch: true },
   { label: 'FAQ',          href: '/#faq',             sectionId: 'faq' },
 ]
@@ -63,6 +64,10 @@ function toNavLink(item: NavigationItem): NavLink {
     sectionId: anchor,
     hasMega: anchor === 'services' ? 'services' : anchor === 'trust' ? 'about' : undefined,
   }
+}
+
+function isBlogLink(l: NavLink): boolean {
+  return l.href === '/blog' || l.href.startsWith('/blog/')
 }
 
 // Выпадающее «Услуги» — из раздела «Услуги» админки: короткое название по
@@ -105,17 +110,19 @@ export function Header() {
   const [activeSection, setActiveSection] = useState<string | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const [navLinks, setNavLinks] = useState<NavLink[]>(FALLBACK_NAV)
+  // Пункты, ведущие в /blog, показываются только когда в админке есть статьи.
+  const [navLinks, setNavLinks] = useState<NavLink[]>(FALLBACK_NAV.filter((l) => !isBlogLink(l)))
   const [services, setServices] = useState<MenuService[]>(FALLBACK_SERVICES)
   const contacts = useSiteContacts()
 
   // Меню и цены — из админки; пустые разделы → остаётся fallback.
   useEffect(() => {
     let alive = true
-    Promise.all([getNavigationItemsByType('nav'), getServices()])
-      .then(([nav, svc]) => {
+    Promise.all([getNavigationItemsByType('nav'), getServices(), hasArticles()])
+      .then(([nav, svc, withArticles]) => {
         if (!alive) return
-        if (nav.length > 0) setNavLinks(nav.map(toNavLink))
+        const links = nav.length > 0 ? nav.map(toNavLink) : FALLBACK_NAV
+        setNavLinks(withArticles ? links : links.filter((l) => !isBlogLink(l)))
         if (svc.length > 0) setServices(svc.map(toMenuService))
       })
       .catch(() => {})

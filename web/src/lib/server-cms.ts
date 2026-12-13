@@ -16,7 +16,7 @@
 import { cache } from 'react';
 import { asc, desc, eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
-import { teamMembers, faqs, partners } from '@/db/schema';
+import { teamMembers, faqs, partners, articles } from '@/db/schema';
 
 export type ServerFaq = {
   id: string;
@@ -157,5 +157,34 @@ export const getServerTeamMembers = cache(async (): Promise<ServerTeamMember[]> 
   } catch (err) {
     console.error('[serverCms] getServerTeamMembers failed', err);
     return [];
+  }
+});
+
+// =============================================================================
+// Статьи блога (/blog)
+// =============================================================================
+
+export type ServerArticle = typeof articles.$inferSelect;
+
+/** Все статьи по порядку из админки (поле «Порядок»), затем — новые выше. */
+export const getServerArticles = cache(async (): Promise<ServerArticle[]> => {
+  try {
+    return await db
+      .select()
+      .from(articles)
+      .orderBy(asc(articles.sortOrder), desc(articles.createdAt));
+  } catch (err) {
+    console.error('[serverCms] getServerArticles failed', err);
+    return [];
+  }
+});
+
+export const getServerArticleBySlug = cache(async (slug: string): Promise<ServerArticle | null> => {
+  try {
+    const rows = await db.select().from(articles).where(eq(articles.slug, slug)).limit(1);
+    return rows[0] ?? null;
+  } catch (err) {
+    console.error('[serverCms] getServerArticleBySlug failed', err);
+    return null;
   }
 });

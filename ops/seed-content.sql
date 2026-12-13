@@ -96,14 +96,15 @@ SELECT * FROM (VALUES
 ) AS v(platform, label, href, action_text, sort_order)
 WHERE NOT EXISTS (SELECT 1 FROM social_links);
 
--- navigation_items: 5 шт.
+-- navigation_items: 6 шт.
 INSERT INTO navigation_items (label, href, type, sort_order)
 SELECT * FROM (VALUES
   ('Услуги', '/#services', 'nav', 0),
   ('О нас', '/#trust', 'nav', 1),
   ('Блог', '/#content', 'nav', 2),
-  ('Объявления', '/announcements', 'nav', 3),
-  ('FAQ', '/#faq', 'nav', 4)
+  ('Статьи', '/blog', 'nav', 3),
+  ('Объявления', '/announcements', 'nav', 4),
+  ('FAQ', '/#faq', 'nav', 5)
 ) AS v(label, href, type, sort_order)
 WHERE NOT EXISTS (SELECT 1 FROM navigation_items);
 
