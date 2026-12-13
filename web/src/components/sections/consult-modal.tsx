@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { ArrowRight, CheckCircle, Moon, PhoneCall, Sun, SunHorizon, TelegramLogo, X } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
 import { isValidContact } from '@/lib/contact-validation'
+import { useSiteContacts } from '@/lib/use-site-contacts'
 
 const TIMES = [
   { id: 'morning', label: 'Утром',   sub: '09–12', Icon: SunHorizon },
@@ -15,6 +16,7 @@ type TimeId = typeof TIMES[number]['id']
 
 export function ConsultModal({ onClose }: { onClose: () => void }) {
   const reduced = useReducedMotion()
+  const contacts = useSiteContacts()
   const [sent, setSent] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -275,14 +277,14 @@ export function ConsultModal({ onClose }: { onClose: () => void }) {
 
                 {/* Contacts */}
                 <div className="flex items-center gap-4 border-t pt-4" style={{ borderColor: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.28)' }}>
-                  <a href="tel:+79966366971" className="flex items-center gap-1.5 font-mono text-[11px] transition hover:text-white/60">
+                  <a href={contacts.phoneHref} className="flex items-center gap-1.5 font-mono text-[11px] transition hover:text-white/60">
                     <PhoneCall weight="duotone" className="h-3.5 w-3.5" />
-                    +7 996 636-69-71
+                    {contacts.phone}
                   </a>
                   <span className="h-3 w-px" style={{ background: 'rgba(255,255,255,0.10)' }} />
-                  <a href="https://t.me/diva_accounting" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 font-mono text-[11px] transition hover:text-white/60">
+                  <a href={contacts.telegramHref} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 font-mono text-[11px] transition hover:text-white/60">
                     <TelegramLogo weight="duotone" className="h-3.5 w-3.5" />
-                    @diva_accounting
+                    {contacts.telegramLabel}
                   </a>
                 </div>
               </motion.div>

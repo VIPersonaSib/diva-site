@@ -11,6 +11,9 @@ import {
 } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
 import { ConsultModal } from '@/components/sections/consult-modal'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
+import { getNavigationItemsByType, getServices, type NavigationItem, type Service } from '@/lib/cms'
+import { useSiteContacts } from '@/lib/use-site-contacts'
 
 // ─── Стиль жидкого чёрного стекла для дропдаунов ─────────────────────────────
 const glassDropdown: React.CSSProperties = {
@@ -28,20 +31,62 @@ const glassDropdown: React.CSSProperties = {
 
 // ─── Данные ───────────────────────────────────────────────────────────────────
 
-const services = [
+// Fallback — показывается, пока данные из админки не загрузились или их там нет.
+type MegaId = 'services' | 'about'
+type NavLink = { label: string; href: string; sectionId: string; hasMega?: MegaId; prefetch?: boolean }
+type MenuService = { Icon: PhosphorIcon; title: string; price: string; desc: string; href: string; highlighted: boolean }
+
+const FALLBACK_SERVICES: MenuService[] = [
   { Icon: Lightning, title: 'АУСН', price: '5 900 ₽/мес', desc: 'Автоматизированная упрощённая система', href: '/#services', highlighted: false },
   { Icon: Rocket,    title: 'УСН',  price: '7 900 ₽/мес', desc: 'Для IT и продуктовых стартапов',        href: '/#services', highlighted: false },
   { Icon: Buildings, title: 'ОСН',  price: '8 900 ₽/мес', desc: 'НДС, импорт, крупные контракты',        href: '/#services', highlighted: false },
   { Icon: Trophy,    title: 'Отчётность ФСИ', price: '35 000 ₽ за грант', desc: 'Студенческий стартап, Старт 1 — под ключ', href: '/#services', highlighted: true },
-] as const
+]
 
-const navLinks = [
-  { label: 'Услуги',       href: '/#services',       sectionId: 'services', hasMega: 'services' as const },
-  { label: 'О нас',        href: '/#trust',           sectionId: 'trust',    hasMega: 'about' as const },
+const FALLBACK_NAV: NavLink[] = [
+  { label: 'Услуги',       href: '/#services',       sectionId: 'services', hasMega: 'services' },
+  { label: 'О нас',        href: '/#trust',           sectionId: 'trust',    hasMega: 'about' },
   { label: 'Блог',         href: '/#content',         sectionId: 'content' },
   { label: 'Объявления',   href: '/announcements',    sectionId: '', prefetch: true },
   { label: 'FAQ',          href: '/#faq',             sectionId: 'faq' },
-] as const
+]
+
+// ─── Данные из админки → меню ─────────────────────────────────────────────────
+// «Навигация» в админке: пункты с типом nav. Ссылка «/#services» открывает
+// выпадающий список услуг, «/#trust» — блок «О нас».
+function toNavLink(item: NavigationItem): NavLink {
+  const href = item.href.trim()
+  const anchor = href.startsWith('/#') ? href.slice(2) : href.startsWith('#') ? href.slice(1) : ''
+  return {
+    label: item.label,
+    href,
+    sectionId: anchor,
+    hasMega: anchor === 'services' ? 'services' : anchor === 'trust' ? 'about' : undefined,
+  }
+}
+
+// Выпадающее «Услуги» — из раздела «Услуги» админки: короткое название по
+// системе налогообложения, цена — из поля «Цена», описание — «Для кого».
+const SERVICE_STYLE: Record<string, { Icon: PhosphorIcon; title: string; desc: string; unit: string }> = {
+  'АУСН':  { Icon: Lightning, title: 'АУСН', desc: 'Автоматизированная упрощённая система', unit: '₽/мес' },
+  'УСН-Д': { Icon: Rocket,    title: 'УСН',  desc: 'Для IT и продуктовых стартапов',        unit: '₽/мес' },
+  'УСН-ДР':{ Icon: Rocket,    title: 'УСН',  desc: 'Для IT и продуктовых стартапов',        unit: '₽/мес' },
+  'ОСН':   { Icon: Buildings, title: 'ОСН',  desc: 'НДС, импорт, крупные контракты',        unit: '₽/мес' },
+  'ФСИ':   { Icon: Trophy,    title: 'Отчётность ФСИ', desc: 'Студенческий стартап, Старт 1 — под ключ', unit: '₽ за грант' },
+}
+
+function toMenuService(s: Service): MenuService {
+  const style = SERVICE_STYLE[s.taxSystem]
+  const unit = style?.unit ?? '₽/мес'
+  return {
+    Icon: style?.Icon ?? Lightning,
+    title: style?.title ?? s.title,
+    price: s.basePrice != null ? `${s.basePrice.toLocaleString('ru-RU')} ${unit}` : 'по запросу',
+    desc: s.targetAudience?.trim() || style?.desc || '',
+    href: '/#services',
+    highlighted: s.isHighlighted,
+  }
+}
 
 const aboutLinks = [
   { Icon: Star,       label: 'Цифры и экспертиза', desc: '780 стартапов, 1100+ консультаций',  href: '/#trust' },
@@ -60,6 +105,22 @@ export function Header() {
   const [activeSection, setActiveSection] = useState<string | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [navLinks, setNavLinks] = useState<NavLink[]>(FALLBACK_NAV)
+  const [services, setServices] = useState<MenuService[]>(FALLBACK_SERVICES)
+  const contacts = useSiteContacts()
+
+  // Меню и цены — из админки; пустые разделы → остаётся fallback.
+  useEffect(() => {
+    let alive = true
+    Promise.all([getNavigationItemsByType('nav'), getServices()])
+      .then(([nav, svc]) => {
+        if (!alive) return
+        if (nav.length > 0) setNavLinks(nav.map(toNavLink))
+        if (svc.length > 0) setServices(svc.map(toMenuService))
+      })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [])
 
   useEffect(() => {
     const sections = document.querySelectorAll('section[id]')
@@ -147,11 +208,11 @@ export function Header() {
               const isActive = isAnchor
                 ? activeSection === link.sectionId
                 : pathname === link.href
-              const mega = 'hasMega' in link ? link.hasMega : undefined
+              const mega = link.hasMega
 
               if (mega) {
                 return (
-                  <div key={link.href} className="relative" onMouseEnter={() => openDrop(mega)} onMouseLeave={scheduleDrop}>
+                  <div key={`${link.href}-${link.label}`} className="relative" onMouseEnter={() => openDrop(mega)} onMouseLeave={scheduleDrop}>
                     <button
                       type="button"
                       onClick={() => setOpenMenu(v => v === mega ? null : mega)}
@@ -186,9 +247,9 @@ export function Header() {
                             <>
                               <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.22em] text-brand-soft/60">Тарифы на обслуживание</p>
                               <div className="grid grid-cols-2 gap-2">
-                                {services.map(s => (
+                                {services.map((s, i) => (
                                   <a
-                                    key={s.title}
+                                    key={`${s.title}-${i}`}
                                     href={s.href}
                                     role="menuitem"
                                     onClick={() => setOpenMenu(null)}
@@ -253,9 +314,9 @@ export function Header() {
 
               return (
                 <Link
-                  key={link.href}
+                  key={`${link.href}-${link.label}`}
                   href={link.href}
-                  prefetch={'prefetch' in link ? (link as { prefetch?: boolean }).prefetch ?? true : true}
+                  prefetch={link.prefetch ?? true}
                   className={cn(
                     'rounded-full px-3.5 py-2 font-display text-[14px] font-semibold transition-all duration-200',
                     isActive
@@ -306,7 +367,7 @@ export function Header() {
               <div className="flex flex-col gap-0.5">
                 {navLinks.map(link => (
                   <a
-                    key={link.href}
+                    key={`${link.href}-${link.label}`}
                     href={link.href}
                     onClick={() => setMobileOpen(false)}
                     className="rounded-xl px-4 py-3 font-display text-sm font-medium text-white/75 transition hover:bg-white/[0.06] hover:text-white"
@@ -316,13 +377,13 @@ export function Header() {
                 ))}
               </div>
               <div className="mt-3 border-t border-white/[0.08] pt-3 flex flex-col gap-2">
-                <a href="tel:+79966366971" className="flex items-center gap-2 px-4 py-2 font-mono text-sm text-white/55 transition hover:text-white">
+                <a href={contacts.phoneHref} className="flex items-center gap-2 px-4 py-2 font-mono text-sm text-white/55 transition hover:text-white">
                   <PhoneCall weight="duotone" className="h-4 w-4 text-brand-soft" />
-                  +7 996 636-69-71
+                  {contacts.phone}
                 </a>
-                <a href="https://t.me/diva_accounting" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-4 py-2 font-mono text-sm text-white/55 transition hover:text-white">
+                <a href={contacts.telegramHref} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-4 py-2 font-mono text-sm text-white/55 transition hover:text-white">
                   <TelegramLogo weight="duotone" className="h-4 w-4 text-brand-soft" />
-                  @diva_accounting
+                  {contacts.telegramLabel}
                 </a>
                 <button
                   type="button"

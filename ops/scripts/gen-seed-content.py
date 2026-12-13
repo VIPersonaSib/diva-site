@@ -134,20 +134,23 @@ parts.append(insert(
 # --- Тарифы ------------------------------------------------------------------
 sv = read("services.tsx")
 tax_by_icon = {"Lightning": ("АУСН", "ausn"), "Rocket": ("УСН-Д", "usn"), "Buildings": ("ОСН", "osn")}
+hd = (SEC / "header.tsx").read_text(encoding="utf-8")
+menu_desc = {re.search(r"Icon:\s*(\w+)", o).group(1): field(o, "desc")
+             for o in objects(block(hd, "FALLBACK_SERVICES"))}
 rows = []
 for i, o in enumerate(objects(block(sv, "fallbackNormalServices"))):
     icon = re.search(r"icon:\s*'(\w+)'", o).group(1)
     tax, slug = tax_by_icon[icon]
     rows.append([q(field(o, "title")), q(slug), q(tax),
                  q(int(field(o, "price").replace(" ", ""))), qj(str_list(o, "items")),
-                 q(False), q(icon), q(i)])
+                 q(menu_desc.get(icon)), q(False), q(icon), q(i)])
 fsi = block(sv, "fallbackFsiService")
 rows.append([q(field(fsi, "title")), q("fsi"), q("ФСИ"),
              q(int(field(fsi, "price").replace(" ", ""))), qj(str_list(fsi, "items")),
-             q(True), q("Trophy"), q(len(rows))])
+             q(menu_desc.get("Trophy")), q(True), q("Trophy"), q(len(rows))])
 parts.append(insert(
     "services",
-    ["title", "slug", "tax_system", "base_price", "includes", "is_highlighted", "key", "sort_order"],
+    ["title", "slug", "tax_system", "base_price", "includes", "target_audience", "is_highlighted", "key", "sort_order"],
     rows,
 ))
 
@@ -193,6 +196,14 @@ parts.append(insert(
     [[q(platform_by_icon[field(o, "icon")]), q(field(o, "label")), q(field(o, "href")),
       q(field(o, "action")), q(i)]
      for i, o in enumerate(objects(block(ct, "fallbackSocialLinks")))],
+))
+
+# --- Меню шапки --------------------------------------------------------------
+parts.append(insert(
+    "navigation_items",
+    ["label", "href", "type", "sort_order"],
+    [[q(field(o, "label")), q(field(o, "href")), q("nav"), q(i)]
+     for i, o in enumerate(objects(block(hd, "FALLBACK_NAV")))],
 ))
 
 # --- Подвал ------------------------------------------------------------------
