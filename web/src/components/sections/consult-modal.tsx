@@ -6,6 +6,7 @@ import { ArrowRight, CheckCircle, Moon, PhoneCall, Sun, SunHorizon, TelegramLogo
 import { cn } from '@/lib/utils'
 import { isValidContact } from '@/lib/contact-validation'
 import { useSiteContacts } from '@/lib/use-site-contacts'
+import { getHeroConfig, getSiteStatistics } from '@/lib/cms'
 
 const TIMES = [
   { id: 'morning', label: 'Утром',   sub: '09–12', Icon: SunHorizon },
@@ -14,9 +15,51 @@ const TIMES = [
 ] as const
 type TimeId = typeof TIMES[number]['id']
 
+// ─── Цифры в окне консультации ────────────────────────────────────────────────
+// Берутся из админки: «94%» — «Главный экран» (поле с цифрой), «780+» и «5 лет» —
+// раздел «Цифры» (ключи clients и years_experience). Нет данных — прежние значения.
+type ModalStat = { val: string; label: string }
+
+const FALLBACK_MODAL_STATS: ModalStat[] = [
+  { val: '94%', label: 'остаются клиентами' },
+  { val: '780+', label: 'стартапов в работе' },
+  { val: '5 лет', label: 'на рынке' },
+]
+
+function yearsWord(n: number): string {
+  const m10 = n % 10
+  const m100 = n % 100
+  if (m10 === 1 && m100 !== 11) return 'год'
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'года'
+  return 'лет'
+}
+
+function useModalStats(): ModalStat[] {
+  const [stats, setStats] = useState<ModalStat[]>(FALLBACK_MODAL_STATS)
+  useEffect(() => {
+    let alive = true
+    Promise.all([getHeroConfig(), getSiteStatistics()])
+      .then(([hero, rows]) => {
+        if (!alive) return
+        const byKey = new Map(rows.map((r) => [r.key, r]))
+        const clients = byKey.get('clients')
+        const years = byKey.get('years_experience')
+        setStats([
+          { val: hero?.statNumber?.trim() || FALLBACK_MODAL_STATS[0]!.val, label: FALLBACK_MODAL_STATS[0]!.label },
+          { val: clients ? `${clients.value}${clients.suffix ?? ''}` : FALLBACK_MODAL_STATS[1]!.val, label: FALLBACK_MODAL_STATS[1]!.label },
+          { val: years ? `${years.value} ${yearsWord(years.value)}` : FALLBACK_MODAL_STATS[2]!.val, label: FALLBACK_MODAL_STATS[2]!.label },
+        ])
+      })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [])
+  return stats
+}
+
 export function ConsultModal({ onClose }: { onClose: () => void }) {
   const reduced = useReducedMotion()
   const contacts = useSiteContacts()
+  const stats = useModalStats()
   const [sent, setSent] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -92,12 +135,8 @@ export function ConsultModal({ onClose }: { onClose: () => void }) {
 
           {/* Stats */}
           <div className="relative flex flex-col gap-4">
-            {[
-              { val: '94%', label: 'остаются клиентами' },
-              { val: '780+', label: 'стартапов в работе' },
-              { val: '5 лет', label: 'на рынке' },
-            ].map(({ val, label }) => (
-              <div key={val} className="flex items-baseline gap-2">
+            {stats.map(({ val, label }) => (
+              <div key={label} className="flex items-baseline gap-2">
                 <span className="font-display text-xl font-black" style={{ color: 'rgba(251,146,60,0.9)' }}>{val}</span>
                 <span className="font-mono text-[11px]" style={{ color: 'rgba(255,255,255,0.35)' }}>{label}</span>
               </div>

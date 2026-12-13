@@ -334,7 +334,7 @@ export const ENTITIES: Record<string, EntityConfig> = {
       { key: 'key', label: 'Ключ', kind: 'badge' },
     ],
     fields: [
-      { name: 'key', label: 'Ключ', type: 'text', required: true },
+      { name: 'key', label: 'Ключ', type: 'text', required: true, help: 'Латиницей, не менять у существующих: clients и years_experience выводятся ещё и в окне «Консультация»' },
       { name: 'value', label: 'Значение', type: 'number', required: true },
       { name: 'suffix', label: 'Суффикс', type: 'text', placeholder: '+, %, ₽' },
       { name: 'label', label: 'Подпись', type: 'text', required: true },
@@ -627,7 +627,7 @@ export const ENTITIES: Record<string, EntityConfig> = {
       { name: 'subheadline', label: 'Подзаголовок', type: 'textarea' },
       { name: 'ctaText', label: 'Текст кнопки', type: 'text' },
       { name: 'badges', label: 'Бейджи', type: 'list' },
-      { name: 'statNumber', label: 'Статистика — число', type: 'text', placeholder: '94%' },
+      { name: 'statNumber', label: 'Статистика — число', type: 'text', placeholder: '94%', help: 'Показывается на главном экране и в окне «Консультация»' },
       { name: 'statLabel', label: 'Статистика — подпись', type: 'text', placeholder: 'остаются' },
     ],
   },
