@@ -110,6 +110,13 @@ const FALLBACK_FOOTER: FooterData = {
   ],
 }
 
+/**
+ * Форма «Чек-лист грантополучателя ФСИ» скрыта по решению заказчика (15.12.2026):
+ * сайт сам писем не отправляет, файла чек-листа пока нет.
+ * Чтобы вернуть форму — поставить true.
+ */
+const SHOW_CHECKLIST_FORM = false
+
 function telHref(phone: string) {
   return `tel:${phone.replace(/[^\d+]/g, '')}`
 }
@@ -306,6 +313,7 @@ export function Footer() {
 
           {/* RIGHT — newsletter + trust marks */}
           <FadeIn delay={0.15}>
+            {SHOW_CHECKLIST_FORM && (
             <div id="lead-magnet" className="relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-6">
               <div aria-hidden className="pointer-events-none absolute -right-6 -top-8 h-28 w-28 rounded-[28px] border border-brand-soft/20 bg-gradient-to-br from-brand-soft/25 via-white/5 to-brand-accent/20 p-3 opacity-80 rotate-6">
                 <div className="h-full rounded-2xl border border-white/10 bg-brand-ink/70 p-3 shadow-2xl shadow-primary/30">
@@ -365,6 +373,7 @@ export function Footer() {
                 )}
               </form>
             </div>
+            )}
 
             {/* Trust marks под формой */}
             <div className="mt-5 flex flex-wrap items-center gap-4 text-white/55">
