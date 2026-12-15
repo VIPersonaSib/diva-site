@@ -10,6 +10,9 @@ const envSchema = z.object({
   // задавать. См. DEPLOY-BLOCKERS (4).md, замечание 9.
   BOT_ALLOWED_USER_IDS: z.string().default(''),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  // Адрес Telegram Bot API. В РФ api.telegram.org заблокирован с серверов —
+  // указываем посредника за рубежом (reverse proxy на api.telegram.org).
+  TELEGRAM_API_ROOT: z.string().url().default('https://api.telegram.org'),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
 });
 
