@@ -190,10 +190,10 @@ export async function ServicesSection() {
             <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-brand-soft/60">Наши услуги</span>
           </div>
 
-          <h2 className="font-display text-5xl font-extrabold leading-[0.98] tracking-[-0.04em] text-white sm:text-6xl md:text-7xl">
+          <h2 className="font-display text-[clamp(1.75rem,8.4vw,3rem)] font-extrabold leading-[0.98] tracking-[-0.04em] text-white sm:text-6xl md:text-7xl">
             Бухгалтерия под систему
             <br />
-            налогообложения —
+            налогообложения&nbsp;—
             <br />
             <span className="font-serif-accent italic text-brand-soft">
               прозрачный
